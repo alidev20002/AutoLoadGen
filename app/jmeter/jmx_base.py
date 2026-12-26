@@ -98,7 +98,10 @@ def _build_header_manager(headers: list) -> ET.Element | None:
     coll = ET.SubElement(hm, "collectionProp", {"name": "HeaderManager.headers"})
     count = 0
     for h in headers:
-        if not h.name or h.name.lower() in EXCLUDED_HEADERS:
+        if not h.name:
+            continue
+        name_lower = h.name.lower()
+        if name_lower.startswith(":") or name_lower in EXCLUDED_HEADERS:
             continue
         hp = ET.SubElement(coll, "elementProp", {"name": h.name, "elementType": "Header"})
         _add_string_prop(hp, "Header.name", h.name)
