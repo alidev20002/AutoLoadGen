@@ -420,6 +420,7 @@ def add_json_extractor(sampler_ht: ET.Element, deps: list[Any]) -> None:
     """Inject a JSONPostProcessor into sampler hashTree for extracting dynamic values."""
     names: list[str] = []
     paths: list[str] = []
+    defaults: list[str] = []
 
     for obj in deps:
         if isinstance(obj, AtomicObject):
@@ -427,9 +428,18 @@ def add_json_extractor(sampler_ht: ET.Element, deps: list[Any]) -> None:
                 continue
             names.append(getattr(obj, "_ref_name", obj.name))
             paths.append(obj.xpath or "")
+            raw_val = obj.value
+            defaults.append(str(raw_val) if raw_val is not None else NOT_FOUND_SENTINEL)
         elif isinstance(obj, StructuredObject):
             names.append(getattr(obj, "_ref_name", obj.name))
             paths.append(obj.xpath or "")
+            raw_val = getattr(obj, "value", None)
+            if raw_val is None:
+                defaults.append(NOT_FOUND_SENTINEL)
+            elif isinstance(raw_val, (dict, list)):
+                defaults.append(json.dumps(raw_val, separators=(",", ":")))
+            else:
+                defaults.append(str(raw_val))
 
     if not names:
         return
@@ -448,7 +458,7 @@ def add_json_extractor(sampler_ht: ET.Element, deps: list[Any]) -> None:
         ("JSONPostProcessor.referenceNames", ";".join(names)),
         ("JSONPostProcessor.jsonPathExprs", ";".join(paths)),
         ("JSONPostProcessor.match_numbers", ""),
-        ("JSONPostProcessor.defaultValues", ";".join([NOT_FOUND_SENTINEL] * len(names))),
+        ("JSONPostProcessor.defaultValues", ";".join(defaults)),
     ):
         child = ET.SubElement(extractor, "stringProp", {"name": prop_name})
         child.text = prop_val
